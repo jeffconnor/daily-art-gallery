@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Daily Art Gallery</title>
+
+<style>
+
+  body {
+
+    margin: 0;
+
+    background: black;
+
+    color: white;
+
+    font-family: Arial, sans-serif;
+
+  }
+
+  main {
+
+    height: 100dvh;
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: center;
+
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 12px;
+
+    box-sizing: border-box;
+
+  }
+
+  img {
+
+    max-width: 100%;
+
+    max-height: 80%;
+
+    object-fit: contain;
+
+  }
+
+  #info {
+
+    text-align: center;
+
+    font-size: 14px;
+
+  }
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+  <div id="status">Loading today's artwork...</div>
+
+  <img id="art" alt="Today's artwork" hidden>
+
+  <div id="info"></div>
+
+</main>
+
+<script>
+
+const API = "https://api.artic.edu/api/v1/artworks/search";
+
+let currentDay = "";
+
+function today() {
+
+  const d = new Date();
+
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+
+}
+
+async function loadArt() {
+
+  const date = today();
+
+  if (date === currentDay) return;
+
+  currentDay = date;
+
+  const status = document.getElementById("status");
+
+  const image = document.getElementById("art");
+
+  const info = document.getElementById("info");
+
+  status.hidden = false;
+
+  status.textContent = "Loading today's artwork...";
+
+  image.hidden = true;
+
+  try {
+
+    const seed = Math.floor(
+
+      new Date().setHours(0,0,0,0) / 86400000
+
+    );
+
+    const page = 1 + (seed % 50);
+
+    const url = API +
+
+      "?q=painting" +
+
+      "&fields=id,title,artist_display,date_display,image_id,is_public_domain" +
+
+      "&limit=100&page=" + page;
+
+    const response = await fetch(url);
+
+    if (!response.ok) throw new Error("API error");
+
+    const result = await response.json();
+
+    const artworks = result.data.filter(
+
+      a => a.image_id && a.is_public_domain
+
+    );
+
+    if (!artworks.length) throw new Error("No artworks");
+
+    const art = artworks[seed % artworks.length];
+
+    image.onload = () => {
+
+      image.hidden = false;
+
+      status.hidden = true;
+
+    };
+
+    image.onerror = () => {
+
+      status.textContent = "Artwork image unavailable.";
+
+    };
+
+    image.src =
+
+      "https://www.artic.edu/iiif/2/" +
+
+      art.image_id +
+
+      "/full/1200,/0/default.jpg";
+
+    info.textContent =
+
+      [art.title, art.artist_display,
+
+       art.date_display, "Art Institute of Chicago"]
+
+      .filter(Boolean).join(" | ");
+
+  } catch (error) {
+
+    status.textContent =
+
+      "Unable to load artwork. Check your connection.";
+
+  }
+
+}
+
+loadArt();
+
+setInterval(loadArt, 60000);
+
+</script>
+
+</body>
+
+</html>
+
+ 
+
+ 
+
